@@ -17,13 +17,29 @@ export function ShareActions({ blob, filename, text }: { blob: Blob; filename: s
   const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
   const msg = text ? `${t('Encrypted with CipherVault. Open it in CipherVault (Decrypt). You need the key or password, sent separately.', 'با CipherVault رمزنگاری شده است. در بخش رمزگشایی CipherVault باز کنید. کلید یا رمز را جداگانه دریافت کنید.')}\n\n${text}` : '';
   const shareFile = async () => {
-    const file = new File([blob], filename, { type: 'application/octet-stream' });
-    try {
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: filename });
-      else if (text) await navigator.share({ text: msg });
-      else toast.error(t('Your browser cannot share files directly. Download it instead.', 'مرورگر شما امکان اشتراک مستقیم فایل را ندارد. آن را دانلود کنید.'));
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast.error(t('Sharing failed', 'اشتراک‌گذاری ناموفق بود'));
+    // Browsers only share files with allowed extensions/types (.cvlt and octet-stream are rejected),
+    // so share the armored text as a .txt file, then fall back to plain text, then to copy/download.
+    const candidates: ShareData[] = [];
+    if (text) {
+      const txt = new File([text], `${filename}.txt`, { type: 'text/plain' });
+      if (navigator.canShare?.({ files: [txt] })) candidates.push({ files: [txt], title: filename });
+      candidates.push({ text: msg });
+    } else {
+      const file = new File([blob], `${filename}.txt`, { type: 'text/plain' });
+      if (navigator.canShare?.({ files: [file] })) candidates.push({ files: [file], title: filename });
+    }
+    for (const data of candidates) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return; // user closed the share sheet
+      }
+    }
+    if (text) await copyText(msg, t('Sharing is not available here, so the encrypted text was copied instead.', 'اشتراک‌گذاری در اینجا در دسترس نیست؛ متن رمزنگاری‌شده کپی شد.'));
+    else {
+      downloadBlob(blob, filename);
+      toast.info(t('Sharing is not available here, so the file was downloaded instead.', 'اشتراک‌گذاری در اینجا در دسترس نیست؛ فایل دانلود شد.'));
     }
   };
   return (
