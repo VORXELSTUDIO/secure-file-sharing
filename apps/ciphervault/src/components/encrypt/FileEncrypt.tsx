@@ -1,5 +1,6 @@
+import { armor } from '../../lib/crypto/package';
 import { CheckCircle2, Download, Lock } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { encryptPackage } from '../../lib/crypto/package';
@@ -75,7 +76,7 @@ export function FileEncrypt() {
           <Panel title={t('Encrypted files', 'فایل‌های رمزنگاری‌شده')} actions={results.length > 1 ? <Button size="sm" variant="outline" onClick={() => results.forEach((r, i) => setTimeout(() => downloadBlob(r.blob, r.name), i * 400))}><Download className="h-4 w-4" />{t('Download all', 'دانلود همه')}</Button> : undefined}>
             <div className="space-y-2">
               {results.length === 1 ? (
-                <><FileRow name={results[0].name} size={results[0].blob.size} mime="application/octet-stream" extra={<CheckCircle2 className="h-4 w-4 text-emerald-500" />} /><div className="pt-2"><ShareActions blob={results[0].blob} filename={results[0].name} /></div></>
+                <><FileRow name={results[0].name} size={results[0].blob.size} mime="application/octet-stream" extra={<CheckCircle2 className="h-4 w-4 text-emerald-500" />} /><div className="pt-2"><FileShare blob={results[0].blob} name={results[0].name} /></div></>
               ) : (
                 results.map(r => <FileRow key={r.name} name={r.name} size={r.blob.size} extra={<Button size="sm" variant="ghost" onClick={() => downloadBlob(r.blob, r.name)}><Download className="h-4 w-4" /></Button>} />)
               )}
@@ -86,4 +87,17 @@ export function FileEncrypt() {
       <EncryptOptionsPanel value={opts} onChange={setOpts} />
     </div>
   );
+}
+
+// Files up to 2 MB also get a copyable encrypted code (and a decrypt link when it is small enough).
+const CODE_MAX = 2 * 1024 * 1024;
+function FileShare({ blob, name }: { blob: Blob; name: string }) {
+  const [text, setText] = useState<string | undefined>();
+  useEffect(() => {
+    let alive = true;
+    setText(undefined);
+    if (blob.size <= CODE_MAX) armor(blob).then(a => { if (alive) setText(a); });
+    return () => { alive = false; };
+  }, [blob]);
+  return <ShareActions blob={blob} filename={name} text={text} />;
 }
