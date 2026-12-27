@@ -1,0 +1,19 @@
+{
+  "name": "@project/ciphervault",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "typecheck": "zitejs check"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6"
+  }
+}
