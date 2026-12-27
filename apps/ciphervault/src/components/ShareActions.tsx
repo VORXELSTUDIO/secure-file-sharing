@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Download, FileLock2, GripVertical, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
+import { Download, FileLock2, GripVertical, Smartphone, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { copyText, downloadBlob } from '../lib/download';
@@ -56,6 +56,7 @@ export function ShareActions({ blob, filename, text }: { blob: Blob; filename: s
         )}
       </div>
       <DragOut blob={blob} filename={filename} />
+      <MobileSend blob={blob} filename={filename} />
       {text && (
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" asChild>
@@ -118,5 +119,35 @@ function DragOut({ blob, filename }: { blob: Blob; filename: string }) {
         <span className="block text-xs text-muted-foreground">{t('Drag this file into Telegram, WhatsApp, email or a folder (Chrome / Edge on PC).', 'این فایل را با ماوس به تلگرام، واتس‌اپ، ایمیل یا یک پوشه بکشید (کروم / اج روی کامپیوتر).')}</span>
       </span>
     </a>
+  );
+}
+
+/**
+ * Mobile only: the OS share sheet is the phone's way to hand a file to another app.
+ * Phones reject the .cvlt extension, so the same package is shared as "<name>.cvlt.txt"
+ * (identical bytes; Decrypt opens it the same way).
+ */
+function MobileSend({ blob, filename }: { blob: Blob; filename: string }) {
+  const t = useT();
+  const file = new File([blob], `${filename}.txt`, { type: 'text/plain' });
+  const canShare = typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
+  const send = async () => {
+    try {
+      await navigator.share({ files: [file], title: filename });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+      downloadBlob(blob, filename);
+      toast.info(t('This phone blocked file sharing, so the file was saved instead.', 'این گوشی اشتراک فایل را مسدود کرد؛ فایل ذخیره شد.'));
+    }
+  };
+  if (!canShare) return null;
+  return (
+    <button type="button" onClick={send} className="flex w-full items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-start text-sm transition-colors active:bg-primary/20 md:hidden">
+      <Smartphone className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{t('Send file to an app', 'ارسال فایل به یک برنامه')}</span>
+        <span className="block text-xs text-muted-foreground">{t('Opens your phone\u2019s share menu: pick Telegram, WhatsApp, email or Files.', 'منوی اشتراک گوشی باز می‌شود: تلگرام، واتس‌اپ، ایمیل یا Files را انتخاب کنید.')}</span>
+      </span>
+    </button>
   );
 }
