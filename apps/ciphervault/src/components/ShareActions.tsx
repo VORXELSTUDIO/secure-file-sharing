@@ -1,9 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { Download, FileLock2, GripVertical, Smartphone, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
+import { ClipboardCopy, Download, FileLock2, GripVertical, Smartphone, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { copyText, downloadBlob } from '../lib/download';
+import { armor } from '../lib/crypto/package';
 import { handoff } from '../lib/handoff';
 import { useT } from '../lib/i18n';
 import { CopyButton, Notice } from './kit';
@@ -47,6 +48,7 @@ export function ShareActions({ blob, filename, text }: { blob: Blob; filename: s
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => downloadBlob(blob, filename)}><Download className="h-4 w-4" />{t('Download', 'دانلود')} .cvlt</Button>
+        <CopyFileButton blob={blob} />
         {text && <CopyButton text={text} label={t('Copy encrypted text', 'کپی متن رمزنگاری‌شده')} />}
         {canNativeShare && <Button variant="outline" onClick={shareFile}><Share2 className="h-4 w-4" />{t('Share', 'اشتراک')}</Button>}
         {text && text.length <= QR_MAX && (
@@ -149,5 +151,27 @@ function MobileSend({ blob, filename }: { blob: Blob; filename: string }) {
         <span className="block text-xs text-muted-foreground">{t('Opens your phone\u2019s share menu: pick Telegram, WhatsApp, email or Files.', 'منوی اشتراک گوشی باز می‌شود: تلگرام، واتس‌اپ، ایمیل یا Files را انتخاب کنید.')}</span>
       </span>
     </button>
+  );
+}
+
+/**
+ * Browsers can only place text or images on the clipboard, never an arbitrary file.
+ * So the .cvlt package is copied in its exact text form (CVLT1...): the same bytes, losslessly encoded.
+ * Pasting it in a messenger sends it; the recipient pastes it into Decrypt.
+ */
+const COPY_MAX = 2 * 1024 * 1024;
+function CopyFileButton({ blob }: { blob: Blob }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  if (blob.size > COPY_MAX) return null;
+  return (
+    <Button variant="outline" disabled={busy} onClick={async () => {
+      setBusy(true);
+      try {
+        await copyText(await armor(blob), t('.cvlt file copied. Paste it into the chat; the recipient pastes it into Decrypt.', 'فایل cvlt کپی شد. در چت پیست کنید؛ گیرنده آن را در بخش رمزگشایی پیست می‌کند.'));
+      } finally { setBusy(false); }
+    }}>
+      <ClipboardCopy className="h-4 w-4" />{t('Copy .cvlt file', 'کپی کردن فایل cvlt')}
+    </Button>
   );
 }
