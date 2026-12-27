@@ -4,11 +4,13 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Badge } from '@project/components/ui/badge';
-import { decryptPackage, keyFromPassword, keyFromPrivate, keyFromRaw, type Header, type Meta } from '../lib/crypto/package';
+import { decryptPackage, findIdentityEnvelope, keyFromIdentity, keyFromPassword, keyFromPrivate, keyFromRaw, type Header, type Meta } from '../lib/crypto/package';
 import { parseKeyString, formatFingerprint } from '../lib/crypto/primitives';
 import { formatBytes } from '../lib/crypto/bytes';
 import { listKeys, logHistory, type PairKey, type SymKey } from '../lib/store';
 import { useT } from '../lib/i18n';
+import { getIdentity, type Identity } from '../lib/identityStore';
+import { formatId } from '../lib/crypto/identity';
 import { PasswordField } from './PasswordField';
 import { Notice, ProgressBar, Stat, useTask } from './kit';
 
@@ -22,6 +24,7 @@ export function kindLabel(k: Header['k'], t: (a: string, b: string) => string) {
     dual: t('Dual Lock (outer layer)', 'قفل دوگانه (لایه بیرونی)'),
     keybackup: t('Key backup', 'پشتیبان کلید'),
     notes: t('Notes export', 'خروجی یادداشت‌ها'),
+    identity: t('Identity backup', 'پشتیبان هویت'),
   } as const)[k];
 }
 
@@ -34,6 +37,8 @@ export function Unlocker({ blob, header, feature, onResult }: { blob: Blob; head
   const [syms, setSyms] = useState<SymKey[]>([]);
   const [pairs, setPairs] = useState<PairKey[]>([]);
   const [expired, setExpired] = useState(false);
+  const [me, setMe] = useState<Identity | null>(null);
+  const [addressed, setAddressed] = useState<boolean | null>(null);
 
   useEffect(() => {
     listKeys().then(ks => {
@@ -46,6 +51,12 @@ export function Unlocker({ blob, header, feature, onResult }: { blob: Blob; head
         if (match) setKeyStr(match.key);
       }
     });
+    if (header.kdf.t === 'id') {
+      getIdentity().then(async i => {
+        setMe(i ?? null);
+        setAddressed(i ? !!(await findIdentityEnvelope(header, i.uid)) : false);
+      });
+    }
   }, [header]);
 
   const kdf = header.kdf;
@@ -58,6 +69,7 @@ export function Unlocker({ blob, header, feature, onResult }: { blob: Blob; head
       const key =
         kdf.t === 'pw' ? await keyFromPassword(header, password)
         : kdf.t === 'key' ? await keyFromRaw(header, parseKeyString(keyStr))
+        : kdf.t === 'id' ? await (me ? keyFromIdentity(header, me.uid, me.privateKey) : Promise.reject(new Error('NO_IDENTITY')))
         : await keyFromPrivate(header, pairs.map(x => ({ fp: x.fp, key: x.privateKey })));
       return decryptPackage(blob, key, { onProgress: p, signal });
     }, code => { if (code === 'EXPIRED') setExpired(true); });
@@ -74,7 +86,7 @@ export function Unlocker({ blob, header, feature, onResult }: { blob: Blob; head
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <Stat label={t('Package size', 'اندازه بسته')} value={formatBytes(blob.size)} />
-        <Stat label={t('Protection', 'حفاظت')} value={kdf.t === 'pw' ? 'PBKDF2' : kdf.t === 'key' ? t('Random key', 'کلید تصادفی') : `RSA-OAEP · ${kdf.r.length}`} />
+        <Stat label={t('Protection', 'حفاظت')} value={kdf.t === 'pw' ? 'PBKDF2' : kdf.t === 'key' ? t('Random key', 'کلید تصادفی') : kdf.t === 'id' ? `${t('Identity', 'هویت')} · ${kdf.r.length}` : `RSA-OAEP · ${kdf.r.length}`} />
         <Stat label={t('Chunks', 'قطعات')} value={header.n} />
       </div>
       {header.ad && <Notice>{t('Public label', 'برچسب عمومی')}: <span className="font-medium" dir="auto">{header.ad}</span></Notice>}
@@ -105,11 +117,16 @@ export function Unlocker({ blob, header, feature, onResult }: { blob: Blob; head
           {!matchingRecipients.length && <Notice tone="warn">{t('None of the key pairs in your Key Manager is a recipient. Import the right private key backup first.', 'هیچ‌یک از جفت‌کلیدهای شما گیرنده نیست. ابتدا پشتیبان کلید خصوصی مناسب را وارد کنید.')}</Notice>}
         </div>
       )}
+      {kdf.t === 'id' && (
+        !me ? <Notice tone="warn">{t('This package is encrypted to CipherVault identities. Create or restore your identity on the Identity page to open it.', 'این بسته برای هویت‌های CipherVault رمزنگاری شده است. برای باز کردن، هویت خود را در صفحه هویت بسازید یا بازیابی کنید.')}</Notice>
+        : addressed ? <Notice tone="ok">{t('Your identity', 'هویت شما')} <span className="font-mono text-xs" dir="ltr">{formatId(me.uid)}</span> {t('has an envelope in this package. Your private key will open it.', 'در این بسته پاکت دارد. کلید خصوصی شما آن را باز می‌کند.')}</Notice>
+        : addressed === false ? <Notice tone="warn">{t('Your identity is not one of the recipients. Only the selected recipients\u2019 private keys can open it.', 'هویت شما جزو گیرندگان نیست. فقط کلید خصوصی گیرندگان انتخاب‌شده آن را باز می‌کند.')}</Notice> : null
+      )}
       {expired && <Notice tone="warn">{t('This package has expired. CipherVault will not open it. (Expiry is enforced by this app, not by remote deletion.)', 'این بسته منقضی شده و CipherVault آن را باز نمی‌کند. (انقضا توسط این برنامه اعمال می‌شود، نه با حذف از راه دور.)')}</Notice>}
       {task.busy ? (
         <ProgressBar value={task.progress ?? 0} label={t('Verifying and decrypting...', 'در حال تأیید و رمزگشایی...')} onCancel={task.cancel} />
       ) : (
-        <Button onClick={unlock} disabled={(kdf.t === 'pw' && !password) || (kdf.t === 'key' && !keyStr) || (kdf.t === 'rsa' && !matchingRecipients.length)}>
+        <Button onClick={unlock} disabled={(kdf.t === 'pw' && !password) || (kdf.t === 'key' && !keyStr) || (kdf.t === 'rsa' && !matchingRecipients.length) || (kdf.t === 'id' && !addressed)}>
           <Unlock className="h-4 w-4" />{t('Decrypt', 'رمزگشایی')}
         </Button>
       )}

@@ -29,6 +29,14 @@ export function errorMessage(code: string, t: T): string {
     EXPIRED: ['This package has expired and will not be opened.', 'این بسته منقضی شده و باز نمی‌شود.'],
     BAD_PUBLIC_KEY: ['That is not a valid CipherVault public key (CVPUB1...).', 'این یک کلید عمومی معتبر نیست (CVPUB1...).'],
     DUPLICATE_KEY: ['This public key is already saved.', 'این کلید عمومی قبلاً ذخیره شده است.'],
+    BAD_IDENTITY_CARD: ['That is not a valid CipherVault identity card (CVID1...).', 'این کارت هویت معتبر CipherVault (CVID1...) نیست.'],
+    BAD_IDENTITY_ID: ['A numeric ID must be up to 39 digits (128 bits).', 'شناسه عددی باید حداکثر ۳۹ رقم (۱۲۸ بیت) باشد.'],
+    ID_MISMATCH: ['The card\u2019s ID does not match the ID you expected. Do not trust this card.', 'شناسه کارت با شناسه مورد انتظار مطابقت ندارد. به این کارت اعتماد نکنید.'],
+    DUPLICATE_CONTACT: ['This contact is already saved.', 'این مخاطب قبلاً ذخیره شده است.'],
+    OWN_CARD: ['That is your own identity card.', 'این کارت هویت خودتان است.'],
+    NO_IDENTITY: ['Create or restore your identity first.', 'ابتدا هویت خود را بسازید یا بازیابی کنید.'],
+    NOT_A_RECIPIENT: ['Your identity is not a recipient of this package.', 'هویت شما گیرنده این بسته نیست.'],
+    IDENTITY_KEY_MISMATCH: ['Your envelope was found but your private key could not open it. The package may be tampered with or your key differs.', 'پاکت شما پیدا شد اما کلید خصوصی‌تان آن را باز نکرد. ممکن است بسته دستکاری شده یا کلید شما متفاوت باشد.'],
     WRONG_KEY_TYPE: ['This package needs a different kind of key.', 'این بسته به نوع دیگری از کلید نیاز دارد.'],
   };
   const m = map[code];

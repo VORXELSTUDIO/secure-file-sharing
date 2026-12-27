@@ -25,18 +25,20 @@ import {
   SALT_BYTES,
   publicFingerprint,
 } from './primitives';
+import { recipientTag, unwrapForIdentity, wrapForIdentity } from './identity';
 
 export const MAGIC = te.encode('CVLT');
 export const FORMAT_VERSION = 1;
 export const CHUNK_SIZE = 1024 * 1024;
 export const ARMOR_PREFIX = 'CVLT1.';
 
-export type PackageKind = 'text' | 'file' | 'capsule' | 'dual' | 'keybackup' | 'notes';
+export type PackageKind = 'text' | 'file' | 'capsule' | 'dual' | 'keybackup' | 'notes' | 'identity';
 
 export type KdfInfo =
   | { t: 'pw'; i: number; s: string } // PBKDF2-SHA256, iterations, salt
   | { t: 'key'; kid: string } // random 256-bit key, public key id = SHA-256(key)[0..8]
-  | { t: 'rsa'; r: { f: string; n?: string; w: string }[] }; // RSA-OAEP envelopes per recipient fingerprint
+  | { t: 'rsa'; r: { f: string; n?: string; w: string }[] } // RSA-OAEP envelopes per recipient fingerprint
+  | { t: 'id'; s: string; r: { h: string; w: string }[] }; // identity envelopes: blinded HMAC tag + RSA-OAEP(label=id)
 
 export type Header = {
   v: 1;
@@ -62,7 +64,8 @@ export type Meta = {
 export type KeySpec =
   | { type: 'password'; password: string; iterations: number }
   | { type: 'key'; raw: Uint8Array<ArrayBuffer> }
-  | { type: 'recipients'; recipients: { label?: string; spki: Uint8Array<ArrayBuffer> }[] };
+  | { type: 'recipients'; recipients: { label?: string; spki: Uint8Array<ArrayBuffer> }[] }
+  | { type: 'identities'; recipients: { id: string; spki: Uint8Array<ArrayBuffer> }[] };
 
 export type Progress = (done: number, total: number) => void;
 
@@ -78,6 +81,22 @@ async function prepareKey(spec: KeySpec): Promise<{ key: CryptoKey; kdf: KdfInfo
     return { key: await importAesKey(spec.raw), kdf: { t: 'key', kid: await keyId(spec.raw) } };
   }
   if (!spec.recipients.length) throw new Error('NO_RECIPIENTS');
+  if (spec.type === 'identities') {
+    const cek = randomBytes(AES_KEY_BYTES);
+    const salt = randomBytes(16);
+    const seen = new Set<string>();
+    const r: { h: string; w: string }[] = [];
+    for (const rc of spec.recipients) {
+      if (seen.has(rc.id)) continue;
+      seen.add(rc.id);
+      r.push({ h: await recipientTag(salt, rc.id), w: b64url(await wrapForIdentity(cek, rc.id, rc.spki)) });
+    }
+    // Shuffle so envelope order does not reveal the order recipients were picked in.
+    for (let i = r.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [r[i], r[j]] = [r[j], r[i]]; }
+    const key = await importAesKey(cek);
+    cek.fill(0);
+    return { key, kdf: { t: 'id', s: b64url(salt), r } };
+  }
   const cek = randomBytes(AES_KEY_BYTES);
   const envelopes = await Promise.all(
     spec.recipients.map(async r => {
@@ -174,6 +193,22 @@ export async function keyFromPrivate(header: Header, privateKeys: { fp: string; 
     return key;
   }
   throw new Error('NO_MATCHING_PRIVATE_KEY');
+}
+
+/** Finds this identity's envelope by its blinded tag, then unwraps with RSA-OAEP bound to the ID. */
+export async function findIdentityEnvelope(header: Header, id: string) {
+  if (header.kdf.t !== 'id') throw new Error('WRONG_KEY_TYPE');
+  const tag = await recipientTag(b64decode(header.kdf.s), id);
+  return header.kdf.r.find(e => e.h === tag) ?? null;
+}
+
+export async function keyFromIdentity(header: Header, id: string, privateKey: CryptoKey) {
+  const env = await findIdentityEnvelope(header, id);
+  if (!env) throw new Error('NOT_A_RECIPIENT');
+  const cek = await unwrapForIdentity(b64decode(env.w), id, privateKey);
+  const key = await importAesKey(cek);
+  cek.fill(0);
+  return key;
 }
 
 export class ExpiredError extends Error {

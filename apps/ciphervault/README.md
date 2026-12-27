@@ -35,3 +35,12 @@ src/routes/       one file per section
 ```
 
 See `DEPLOY.md` for hosting and GitHub notes, and `LICENSE.md` for licensing guidance.
+
+
+## Identity Encryption
+
+- Identity = random 128-bit numeric ID (display/addressing only, never key material) + RSA-OAEP-3072/SHA-256 key pair, stored in IndexedDB (`identity`, `idcontacts` stores, DB version 2).
+- Identity card: `CVID1.` + base64url JSON `{id, n, k(spki)}`. Fingerprint = SHA-256(`CVID1|id|` + spki)[0..16 bytes], binding ID and key.
+- Packages (`kdf.t = "id"`): fresh AES-256-GCM content key; per recipient an envelope `{h, w}` where `w` = RSA-OAEP(cek, label=`CVID1:<id>`) and `h` = HMAC-SHA256(per-package random salt, `cv-rcpt|<id>`)[0..8]. Recipient IDs appear only inside the encrypted metadata; the header has unlinkable blinded tags. A recipient's tag is checked, then the envelope is opened with an OAEP label bound to their ID.
+- Limits: no sender signatures (sender name in metadata is a claim), the number of recipients is visible, and someone who already knows a candidate ID plus the package can test whether that ID is a recipient.
+- Backups: password-encrypted `identity` package (PBKDF2 + AES-GCM); restore verifies the private key matches the public key.

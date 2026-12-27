@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CapsuleRouteImport } from './routes/capsule'
 import { Route as DecryptRouteImport } from './routes/decrypt'
 import { Route as EncryptRouteImport } from './routes/encrypt'
+import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as IdentityRouteImport } from './routes/identity'
 import { Route as IntegrityRouteImport } from './routes/integrity'
 import { Route as KeysRouteImport } from './routes/keys'
 import { Route as MultiRouteImport } from './routes/multi'
@@ -42,9 +44,19 @@ const EncryptRoute = EncryptRouteImport.update({
   path: '/encrypt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeaturesRoute = FeaturesRouteImport.update({
+  id: '/features',
+  path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdentityRoute = IdentityRouteImport.update({
+  id: '/identity',
+  path: '/identity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IntegrityRoute = IntegrityRouteImport.update({
@@ -88,7 +100,9 @@ export interface FileRoutesByFullPath {
   '/capsule': typeof CapsuleRoute
   '/decrypt': typeof DecryptRoute
   '/encrypt': typeof EncryptRoute
+  '/features': typeof FeaturesRoute
   '/history': typeof HistoryRoute
+  '/identity': typeof IdentityRoute
   '/integrity': typeof IntegrityRoute
   '/keys': typeof KeysRoute
   '/multi': typeof MultiRoute
@@ -102,7 +116,9 @@ export interface FileRoutesByTo {
   '/capsule': typeof CapsuleRoute
   '/decrypt': typeof DecryptRoute
   '/encrypt': typeof EncryptRoute
+  '/features': typeof FeaturesRoute
   '/history': typeof HistoryRoute
+  '/identity': typeof IdentityRoute
   '/integrity': typeof IntegrityRoute
   '/keys': typeof KeysRoute
   '/multi': typeof MultiRoute
@@ -117,7 +133,9 @@ export interface FileRoutesById {
   '/capsule': typeof CapsuleRoute
   '/decrypt': typeof DecryptRoute
   '/encrypt': typeof EncryptRoute
+  '/features': typeof FeaturesRoute
   '/history': typeof HistoryRoute
+  '/identity': typeof IdentityRoute
   '/integrity': typeof IntegrityRoute
   '/keys': typeof KeysRoute
   '/multi': typeof MultiRoute
@@ -133,7 +151,9 @@ export interface FileRouteTypes {
     | '/capsule'
     | '/decrypt'
     | '/encrypt'
+    | '/features'
     | '/history'
+    | '/identity'
     | '/integrity'
     | '/keys'
     | '/multi'
@@ -147,7 +167,9 @@ export interface FileRouteTypes {
     | '/capsule'
     | '/decrypt'
     | '/encrypt'
+    | '/features'
     | '/history'
+    | '/identity'
     | '/integrity'
     | '/keys'
     | '/multi'
@@ -161,7 +183,9 @@ export interface FileRouteTypes {
     | '/capsule'
     | '/decrypt'
     | '/encrypt'
+    | '/features'
     | '/history'
+    | '/identity'
     | '/integrity'
     | '/keys'
     | '/multi'
@@ -176,7 +200,9 @@ export interface RootRouteChildren {
   CapsuleRoute: typeof CapsuleRoute
   DecryptRoute: typeof DecryptRoute
   EncryptRoute: typeof EncryptRoute
+  FeaturesRoute: typeof FeaturesRoute
   HistoryRoute: typeof HistoryRoute
+  IdentityRoute: typeof IdentityRoute
   IntegrityRoute: typeof IntegrityRoute
   KeysRoute: typeof KeysRoute
   MultiRoute: typeof MultiRoute
@@ -216,11 +242,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EncryptRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/features': {
+      id: '/features'
+      path: '/features'
+      fullPath: '/features'
+      preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/history': {
       id: '/history'
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/identity': {
+      id: '/identity'
+      path: '/identity'
+      fullPath: '/identity'
+      preLoaderRoute: typeof IdentityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/integrity': {
@@ -280,7 +320,9 @@ const rootRouteChildren: RootRouteChildren = {
   CapsuleRoute: CapsuleRoute,
   DecryptRoute: DecryptRoute,
   EncryptRoute: EncryptRoute,
+  FeaturesRoute: FeaturesRoute,
   HistoryRoute: HistoryRoute,
+  IdentityRoute: IdentityRoute,
   IntegrityRoute: IntegrityRoute,
   KeysRoute: KeysRoute,
   MultiRoute: MultiRoute,

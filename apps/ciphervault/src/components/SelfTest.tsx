@@ -1,7 +1,8 @@
 import { CheckCircle2, FlaskConical, Loader2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@project/components/ui/button';
-import { armor, dearmor, decryptPackage, encryptPackage, keyFromPassword, keyFromPrivate, keyFromRaw, parseHeader } from '../lib/crypto/package';
+import { createIdentityKeys } from '../lib/crypto/identity';
+import { armor, dearmor, decryptPackage, encryptPackage, keyFromIdentity, keyFromPassword, keyFromPrivate, keyFromRaw, parseHeader } from '../lib/crypto/package';
 import { buildCapsule, openCapsule } from '../lib/crypto/capsule';
 import { generateKeyString, generateRsaPair, parseKeyString, publicFingerprint, sha256Blob } from '../lib/crypto/primitives';
 import { useT } from '../lib/i18n';
@@ -46,6 +47,16 @@ async function runTests(): Promise<Result[]> {
     const p = await encryptPackage({ kind: 'text', data: new Blob(['multi']), meta: {}, key: { type: 'recipients', recipients: [{ spki: sa }, { spki: sb }] } });
     const r = await decryptPackage(p, await keyFromPrivate((await parseHeader(p)).header, [{ fp: await publicFingerprint(sb), key: b.privateKey }]));
     return (await r.data.text()) === 'multi';
+  });
+  await check('Identity envelopes: recipient opens, outsider blocked, IDs hidden', async () => {
+    const [a, b, c] = await Promise.all([createIdentityKeys(), createIdentityKeys(), createIdentityKeys()]);
+    const p = await encryptPackage({ kind: 'text', data: new Blob(['id']), meta: {}, key: { type: 'identities', recipients: [{ id: a.id, spki: a.spki }, { id: b.id, spki: b.spki }] } });
+    const h = (await parseHeader(p)).header;
+    const txt = await armor(p);
+    let blocked = false;
+    try { await keyFromIdentity(h, c.id, c.privateKey); } catch { blocked = true; }
+    const r = await decryptPackage(p, await keyFromIdentity(h, b.id, b.privateKey));
+    return (await r.data.text()) === 'id' && blocked && !txt.includes(a.id) && !new TextDecoder().decode(new Uint8Array(await p.arrayBuffer())).includes(b.id);
   });
   await check('Capsule bundle & expiry enforcement', async () => {
     const cap = await openCapsule(buildCapsule('t', '', [], [new File(['x'], 'x.txt')]));

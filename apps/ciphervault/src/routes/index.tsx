@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowRight, Boxes, Cpu, FileCheck2, KeyRound, Layers, Lock, NotebookPen, QrCode, ShieldCheck, Unlock, Users, WifiOff } from 'lucide-react';
+import { Fingerprint, ArrowRight, Boxes, Cpu, FileCheck2, KeyRound, Layers, Lock, NotebookPen, QrCode, ShieldCheck, Unlock, Users, WifiOff } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import { Button } from '@project/components/ui/button';
 import { SelfTest } from '../components/SelfTest';
@@ -14,6 +14,7 @@ function Home() {
   const tools = [
     { to: '/encrypt', icon: Lock, en: ['Encrypt text & files', 'AES-256-GCM with passwords or random keys, optional expiry.'], fa: ['رمزنگاری متن و فایل', 'AES-256-GCM با رمز یا کلید تصادفی، با انقضای اختیاری.'] },
     { to: '/decrypt', icon: Unlock, en: ['Decrypt anything', 'One place to open every CipherVault package, verified first.'], fa: ['رمزگشایی همه چیز', 'یک جا برای باز کردن هر بسته CipherVault، با تأیید اولیه.'] },
+    { to: '/identity', icon: Fingerprint, en: ['Identity encryption', 'Numeric IDs + key pairs: encrypt for contacts with no shared password.'], fa: ['رمزنگاری هویتی', 'شناسه عددی + جفت‌کلید: بدون رمز مشترک برای مخاطبان رمزنگاری کنید.'] },
     { to: '/capsule', icon: Boxes, en: ['Secure Capsule', 'Messages and attachments sealed into a single package.'], fa: ['کپسول امن', 'پیام‌ها و پیوست‌ها در یک بسته مهر و موم‌شده.'] },
     { to: '/multi', icon: Users, en: ['Multi-recipient', 'One package, separate RSA-OAEP key envelopes per person.'], fa: ['چند گیرنده', 'یک بسته با پاکت کلید RSA-OAEP جدا برای هر نفر.'] },
     { to: '/encrypt', search: { tab: 'dual' }, icon: Layers, en: ['Dual Lock', 'Two independent layers, two secrets, two people.'], fa: ['قفل دوگانه', 'دو لایه مستقل، دو رمز، دو نفر.'] },
@@ -48,7 +49,7 @@ function Home() {
             { icon: WifiOff, en: 'No backend for your data', fa: 'بدون سرور برای داده شما', d: ['No uploads, analytics or tracking', 'بدون بارگذاری، آنالیتیکس یا ردیابی'] },
             { icon: KeyRound, en: 'You hold the keys', fa: 'کلیدها دست شماست', d: ['Nothing to recover, nothing to leak', 'چیزی برای بازیابی یا نشت نیست'] },
           ].map(f => (
-            <div key={f.en} className="glass rounded-2xl p-4">
+            <div key={f.en} className="glass-panel rounded-2xl p-4">
               <f.icon className="mb-2 h-4 w-4 text-accent-foreground" />
               <div className="text-sm font-semibold">{t(f.en, f.fa)}</div>
               <div className="text-xs text-muted-foreground">{t(f.d[0], f.d[1])}</div>
@@ -61,8 +62,8 @@ function Home() {
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t('Toolkit', 'جعبه‌ابزار')}</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {tools.map(tool => (
-            <Link key={tool.en[0]} to={tool.to} search={(tool as { search?: object }).search as never} className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><tool.icon className="h-5 w-5" /></div>
+            <Link key={tool.en[0]} to={tool.to} search={(tool as { search?: object }).search as never} className="glass-panel glass-card group flex items-start gap-4 rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary/25 to-cyan-400/15 text-primary ring-1 ring-primary/20 transition-transform group-hover:scale-105"><tool.icon className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 font-semibold">{t(tool.en[0], tool.fa[0])}<ArrowRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" /></div>
                 <p className="mt-1 text-sm text-muted-foreground">{t(tool.en[1], tool.fa[1])}</p>

@@ -1,7 +1,7 @@
 // Minimal IndexedDB wrapper. All data stays in this browser profile.
 const DB_NAME = 'ciphervault';
-const DB_VERSION = 1;
-export const STORES = ['keys', 'contacts', 'notes', 'history', 'meta'] as const;
+const DB_VERSION = 2;
+export const STORES = ['keys', 'contacts', 'notes', 'history', 'meta', 'identity', 'idcontacts'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;

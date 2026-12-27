@@ -21,11 +21,11 @@ export function PageHeader({ icon: Icon, title, desc, actions }: { icon: LucideI
   return (
     <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 items-start gap-4">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-primary/25 to-cyan-400/15 text-primary ring-1 ring-primary/30 shadow-[0_10px_30px_-12px_hsl(var(--primary)/0.6)]">
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">{title}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-[30px]">{title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{desc}</p>
         </div>
       </div>
@@ -36,7 +36,7 @@ export function PageHeader({ icon: Icon, title, desc, actions }: { icon: LucideI
 
 export function Panel({ title, children, className, actions }: { title?: string; children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
-    <section className={cn('rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6', className)}>
+    <section className={cn('glass-panel rounded-2xl p-5 sm:p-6 animate-rise', className)}>
       {(title || actions) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-sm font-semibold tracking-wide">{title}</h2>}
@@ -55,7 +55,7 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
         'flex gap-3 rounded-xl border p-3 text-[13px] leading-relaxed',
         tone === 'warn' && 'border-amber-500/30 bg-amber-500/10 text-foreground',
         tone === 'info' && 'border-accent-foreground/20 bg-accent/60 text-foreground',
-        tone === 'ok' && 'border-emerald-500/30 bg-emerald-500/10 text-foreground',
+        tone === 'ok' && 'border-emerald-500/30 bg-emerald-500/10 text-foreground animate-rise',
       )}
     >
       {tone === 'warn' ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-foreground" />}
@@ -108,7 +108,7 @@ export function ProgressBar({ value, label, onCancel }: { value: number; label: 
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{ width: `${pct}%` }} />
+         <div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan-400 transition-[width] duration-150" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
