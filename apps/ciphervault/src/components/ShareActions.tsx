@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Download, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, FileLock2, GripVertical, Link2, QrCode, Send, Share2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { copyText, downloadBlob } from '../lib/download';
@@ -54,6 +55,7 @@ export function ShareActions({ blob, filename, text }: { blob: Blob; filename: s
           </Button>
         )}
       </div>
+      <DragOut blob={blob} filename={filename} />
       {text && (
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" asChild>
@@ -80,5 +82,41 @@ export function ShareActions({ blob, filename, text }: { blob: Blob; filename: s
         )}
       </Notice>
     </div>
+  );
+}
+
+/**
+ * Desktop only: browsers cannot put a real file on the system clipboard (only text/images),
+ * so instead the .cvlt file can be dragged straight into a chat app, email or folder.
+ * Chrome/Edge use the DownloadURL drag type; other browsers fall back to the copy/download buttons.
+ */
+function DragOut({ blob, filename }: { blob: Blob; filename: string }) {
+  const t = useT();
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const u = URL.createObjectURL(new File([blob], filename, { type: 'application/octet-stream' }));
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [blob, filename]);
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      download={filename}
+      draggable
+      onDragStart={e => {
+        e.dataTransfer.effectAllowed = 'copy';
+        e.dataTransfer.setData('DownloadURL', `application/octet-stream:${filename}:${url}`);
+        e.dataTransfer.setData('text/uri-list', url);
+      }}
+      className="hidden cursor-grab items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-sm transition-colors hover:bg-primary/10 active:cursor-grabbing md:flex"
+    >
+      <GripVertical className="h-4 w-4 shrink-0 text-primary" />
+      <FileLock2 className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium" dir="ltr">{filename}</span>
+        <span className="block text-xs text-muted-foreground">{t('Drag this file into Telegram, WhatsApp, email or a folder (Chrome / Edge on PC).', 'این فایل را با ماوس به تلگرام، واتس‌اپ، ایمیل یا یک پوشه بکشید (کروم / اج روی کامپیوتر).')}</span>
+      </span>
+    </a>
   );
 }
