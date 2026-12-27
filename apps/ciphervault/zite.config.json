@@ -6,5 +6,16 @@
     "description": "",
     "thumbnailUrl": "",
     "faviconUrl": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/widgetid-default/aqJQa9jD7tbw4cvBasDXsW/UUUUU-UUU-OUUUOU-UOUUU-OUUO.png"
+  },
+  "pwaSettings": {
+    "enabled": true,
+    "title": "CipherVault",
+    "appIconUrl": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/pwa/ffbbc797ff92b6f0/source-6a35af169dfddae43cc7482eab174465.png",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/pwa/ffbbc797ff92b6f0/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/pwa/ffbbc797ff92b6f0/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/pwa/ffbbc797ff92b6f0/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-965801/flowpublicid-ny7cpjs8m8/pwa/ffbbc797ff92b6f0/favicon-32.png"
+    }
   }
 }
